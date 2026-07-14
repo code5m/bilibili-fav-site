@@ -14,6 +14,17 @@ desktop.ini
 *.log
 node_modules/
 
-# 大数据文件（可选，根据需要决定是否提交）
-# bili_favorites_full.json
-# *.json.backup
+# 大数据文件（体积大，不建议提交到git）
+bili_favorites_full.json
+bili_export_data.json
+shijia-import-data.json
+bili-default-fav.json
+*.backup
+app.js.backup
+
+# 上传文件
+.uploads/
+.trae-html-share-packages/
+
+# 新建文本文档（临时文件）
+新建 文本文档.txt
