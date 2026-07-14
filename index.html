@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#4A7CFF">
+<meta name="description" content="更好地管理你的B站收藏夹，打造专属的视频书架">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="视架">
+<link rel="manifest" href="manifest.json">
+<title>视架 · 你的私人影书馆</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=7">
+</head>
+<body>
+<div id="app">
+
+  <!-- 顶部导航 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="logo" onclick="goHome()">
+        <span class="logo-icon">📚</span>
+        <span class="logo-text">视架</span>
+      </div>
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="搜索视频..." oninput="handleSearch(this.value)">
+      </div>
+      <div class="topbar-actions">
+        <button class="btn-add" onclick="openAddModal()">
+          <span class="btn-add-icon">＋</span>
+          添加视频
+        </button>
+        <button class="btn-icon" onclick="openSettings()" title="设置">⚙️</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主内容区 -->
+  <main id="main-content">
+    <!-- 首页：书架视图 -->
+    <section id="page-home" class="page active">
+      <div class="page-header">
+        <h1 class="page-title">我的书架</h1>
+        <p class="page-subtitle">把想看的视频，放进属于你的书架</p>
+      </div>
+
+      <!-- 数据统计 -->
+      <div class="stats-row" id="statsRow"></div>
+
+      <!-- 同步状态 -->
+      <div class="sync-status-card" id="syncStatusCard">
+        <div class="sync-status-info">
+          <div class="sync-status-icon">🔄</div>
+          <div>
+            <div class="sync-status-title">B站同步</div>
+            <div class="sync-status-desc" id="syncStatusDesc">还没有同步过数据</div>
+          </div>
+        </div>
+        <div class="sync-status-actions">
+          <button class="btn-secondary btn-sm" onclick="openBackupManager()" title="数据备份">💾 备份</button>
+          <button class="btn-secondary btn-sm" onclick="openSyncCheckModal()">🔍 对比</button>
+          <button class="btn-primary btn-sm" onclick="quickSync()">⚡ 快速同步</button>
+        </div>
+      </div>
+
+      <!-- 继续观看 -->
+      <div class="continue-section" id="continueSection" style="display:none;">
+        <div class="section-header">
+          <h2 class="section-title">继续观看</h2>
+        </div>
+        <div class="continue-row" id="continueRow"></div>
+      </div>
+
+      <!-- 我的标签 -->
+      <div class="tags-section" id="tagsSection">
+        <div class="section-header">
+          <h2 class="section-title">🏷️ 我的标签</h2>
+          <button class="btn-link" onclick="openTagManager()">管理标签</button>
+        </div>
+        <div class="tags-cloud" id="tagsCloud"></div>
+      </div>
+
+      <!-- 书架列表头部 -->
+      <div class="shelves-header">
+        <h2 class="section-title">全部书架</h2>
+        <div class="sort-tabs">
+          <button class="sort-tab active" data-sort="recent" onclick="sortShelves('recent')">最近更新</button>
+          <button class="sort-tab" data-sort="count" onclick="sortShelves('count')">视频数量</button>
+          <button class="sort-tab" data-sort="name" onclick="sortShelves('name')">名称</button>
+        </div>
+      </div>
+
+      <!-- 书架列表 -->
+      <div class="bookshelves" id="bookshelves"></div>
+
+      <!-- 新建书架按钮 -->
+      <button class="btn-new-shelf" onclick="openNewShelfModal()">
+        <span class="btn-new-icon">＋</span>
+        新建书架
+      </button>
+    </section>
+
+    <!-- 分类详情页 -->
+    <section id="page-shelf" class="page">
+      <div class="shelf-header">
+        <button class="btn-back" onclick="goHome()">← 返回书架</button>
+        <div class="shelf-info">
+          <span class="shelf-emoji" id="shelfEmoji">📚</span>
+          <div>
+            <h1 class="shelf-title" id="shelfTitle"></h1>
+            <p class="shelf-meta" id="shelfMeta"></p>
+          </div>
+        </div>
+        <div class="shelf-actions">
+          <div class="filter-tabs">
+            <button class="filter-tab active" data-filter="all" onclick="filterVideos('all')">全部</button>
+            <button class="filter-tab" data-filter="unwatched" onclick="filterVideos('unwatched')">想看</button>
+            <button class="filter-tab" data-filter="watching" onclick="filterVideos('watching')">在看</button>
+            <button class="filter-tab" data-filter="watched" onclick="filterVideos('watched')">已看完</button>
+          </div>
+          <button class="btn-shelf-menu" onclick="openShelfMenu()">⋯</button>
+        </div>
+      </div>
+
+      <div class="video-grid" id="videoGrid"></div>
+      <div class="empty-state" id="shelfEmpty" style="display:none;">
+        <div class="empty-icon">🎬</div>
+        <p class="empty-text">这个书架还没有视频</p>
+        <button class="btn-primary" onclick="openAddModal()">添加第一个视频</button>
+      </div>
+    </section>
+
+    <!-- 搜索结果页 -->
+    <section id="page-search" class="page">
+      <div class="page-header">
+        <h1 class="page-title">搜索结果</h1>
+        <p class="page-subtitle" id="searchSubtitle"></p>
+      </div>
+      <div class="video-grid" id="searchGrid"></div>
+      <div class="empty-state" id="searchEmpty" style="display:none;">
+        <div class="empty-icon">🔍</div>
+        <p class="empty-text">没有找到相关视频</p>
+      </div>
+    </section>
+
+    <!-- 标签筛选页 -->
+    <section id="page-tag" class="page">
+      <button class="btn-back" onclick="goHome()">← 返回书架</button>
+      <div class="page-header">
+        <h1 class="page-title" id="tagPageTitle">标签</h1>
+        <p class="page-subtitle" id="tagPageSubtitle"></p>
+      </div>
+      <div class="video-grid" id="tagVideoGrid"></div>
+      <div class="empty-state" id="tagEmpty" style="display:none;">
+        <div class="empty-icon">🏷️</div>
+        <p class="empty-text">这个标签下还没有视频</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 放映室（全屏播放） -->
+  <div id="theater" class="theater">
+    <div class="theater-overlay" onclick="closeTheater()"></div>
+    <div class="theater-content">
+      <button class="theater-close" onclick="closeTheater()">✕</button>
+      <div class="theater-header">
+        <h2 class="theater-title" id="theaterTitle"></h2>
+        <p class="theater-up" id="theaterUp"></p>
+      </div>
+      <div class="theater-player">
+        <iframe id="theaterIframe" src="" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+      </div>
+      <div class="theater-controls">
+        <div class="theater-status">
+          <span class="status-label">状态：</span>
+          <select id="theaterStatus" onchange="updateVideoStatus(this.value)">
+            <option value="unwatched">想看</option>
+            <option value="watching">在看</option>
+            <option value="watched">已看完</option>
+          </select>
+        </div>
+        <div class="theater-speed">
+          <span class="status-label">倍速：</span>
+          <select id="theaterSpeed" onchange="setPlaybackRate(this.value)">
+            <option value="0.5">0.5x</option>
+            <option value="0.75">0.75x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
+            <option value="2">2.0x</option>
+          </select>
+        </div>
+        <button class="btn-notes" onclick="toggleNotes()">📝 笔记</button>
+        <button class="btn-notes" onclick="toggleTagEditor()">🏷️ 标签</button>
+      </div>
+      <div class="theater-tags" id="theaterTags">
+        <div class="tags-editor-header">
+          <span>视频标签</span>
+          <span class="tags-hint">点击标签移除，输入新标签添加</span>
+        </div>
+        <div class="tags-list" id="theaterTagsList"></div>
+        <div class="tag-input-row">
+          <input type="text" id="newTagInput" placeholder="输入标签名，回车添加" onkeydown="if(event.key==='Enter')addTagToVideo()">
+          <button class="btn-primary btn-sm" onclick="addTagToVideo()">添加</button>
+        </div>
+      </div>
+      <div class="theater-notes" id="theaterNotes">
+        <div class="notes-header">
+          <span>视频笔记</span>
+          <span class="notes-hint">自动保存</span>
+        </div>
+        <textarea id="notesTextarea" placeholder="在这里记录你的想法和收获..." oninput="saveNotes()"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- 添加视频弹窗 -->
+  <div id="addModal" class="modal">
+    <div class="modal-overlay" onclick="closeAddModal()"></div>
+    <div class="modal-content">
+      <h3 class="modal-title">添加视频</h3>
+      <div class="form-group">
+        <label>视频链接</label>
+        <input type="text" id="addUrl" placeholder="粘贴B站视频链接，比如 https://www.bilibili.com/video/BV1xx411c7mD">
+      </div>
+      <div class="form-group">
+        <label>视频标题（可选，不填则自动获取）</label>
+        <input type="text" id="addTitle" placeholder="输入视频标题">
+      </div>
+      <div class="form-group">
+        <label>放入书架</label>
+        <select id="addShelf"></select>
+      </div>
+      <div class="form-group">
+        <label>标签（可选，用逗号分隔）</label>
+        <input type="text" id="addTags" placeholder="比如：精听, TED, 英语">
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeAddModal()">取消</button>
+        <button class="btn-primary" onclick="addVideo()">添加</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新建书架弹窗 -->
+  <div id="newShelfModal" class="modal">
+    <div class="modal-overlay" onclick="closeNewShelfModal()"></div>
+    <div class="modal-content">
+      <h3 class="modal-title">新建书架</h3>
+      <div class="form-group">
+        <label>书架名称</label>
+        <input type="text" id="newShelfName" placeholder="比如：英语精听">
+      </div>
+      <div class="form-group">
+        <label>图标</label>
+        <div class="emoji-picker" id="emojiPicker">
+          <span class="emoji-option selected" onclick="selectEmoji(this)">📚</span>
+          <span class="emoji-option" onclick="selectEmoji(this)">🎬</span>
+          <span class="emoji-option" onclick="selectEmoji(this)">📖</span>
+          <span class="emoji-option" onclick="selectEmoji(this)">🎓</span>
+          <span class="emoji-option" onclick="selectEmoji(this)">💻</span>
+          <span class="emoji-option" onclick="selectEmoji(this)">💰</span>
+          <span class="emoji-option" onclick="selectEmoji(this)">🎨</span>
+          <span class="emoji-option" onclick="selectEmoji(this)">🍳</span>
+          <span class="emoji-option" onclick="selectEmoji(this)">🎮</span>
+          <span class="emoji-option" onclick="selectEmoji(this)">🎵</span>
+          <span class="emoji-option" onclick="selectEmoji(this)">🌍</span>
+          <span class="emoji-option" onclick="selectEmoji(this)">🧠</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>主题色</label>
+        <div class="color-picker" id="colorPicker">
+          <span class="color-option selected" style="background: #4A7CFF;" onclick="selectColor(this, '#4A7CFF')"></span>
+          <span class="color-option" style="background: #FF6B6B;" onclick="selectColor(this, '#FF6B6B')"></span>
+          <span class="color-option" style="background: #4ECDC4;" onclick="selectColor(this, '#4ECDC4')"></span>
+          <span class="color-option" style="background: #FFE66D;" onclick="selectColor(this, '#FFE66D')"></span>
+          <span class="color-option" style="background: #95E1D3;" onclick="selectColor(this, '#95E1D3')"></span>
+          <span class="color-option" style="background: #DDA0DD;" onclick="selectColor(this, '#DDA0DD')"></span>
+          <span class="color-option" style="background: #F4A261;" onclick="selectColor(this, '#F4A261')"></span>
+          <span class="color-option" style="background: #7D7C7C;" onclick="selectColor(this, '#7D7C7C')"></span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeNewShelfModal()">取消</button>
+        <button class="btn-primary" onclick="createShelf()">创建</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 设置弹窗 -->
+  <div id="settingsModal" class="modal">
+    <div class="modal-overlay" onclick="closeSettings()"></div>
+    <div class="modal-content">
+      <h3 class="modal-title">设置</h3>
+      <div class="settings-section">
+        <h4>数据管理</h4>
+        <div class="settings-row">
+          <span>💾 数据备份</span>
+          <button class="btn-primary" onclick="openBackupManager()">管理备份</button>
+        </div>
+        <div class="settings-row">
+          <span>⚡ 一键恢复备份</span>
+          <button class="btn-primary" onclick="document.getElementById('quickRestoreFile').click()">选择文件并恢复</button>
+          <input type="file" id="quickRestoreFile" accept=".json" style="display:none;" onchange="quickRestoreBackup(event)">
+        </div>
+        <div class="settings-row">
+          <span>导出数据</span>
+          <button class="btn-secondary" onclick="exportData()">导出 JSON</button>
+        </div>
+        <div class="settings-row">
+          <span>⚡ 一键导入数据</span>
+          <button class="btn-primary" onclick="document.getElementById('quickImportFile').click()">选择文件并导入</button>
+          <input type="file" id="quickImportFile" accept=".json" style="display:none;" onchange="quickImportData(event)">
+        </div>
+        <div class="settings-row">
+          <span>导入B站收藏夹</span>
+          <button class="btn-secondary" onclick="openImportModal()">一键导入</button>
+        </div>
+        <div class="settings-row">
+          <span>检查同步状态</span>
+          <button class="btn-secondary" onclick="openSyncCheckModal()">🔍 对比</button>
+        </div>
+        <div class="settings-row">
+          <span>重置数据</span>
+          <button class="btn-danger" onclick="resetData()">清空所有</button>
+        </div>
+      </div>
+      <div class="settings-section">
+        <h4>显示</h4>
+        <div class="settings-row">
+          <span>深色模式</span>
+          <button class="btn-secondary" onclick="toggleDarkMode()">切换</button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-primary" onclick="closeSettings()">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 备份管理弹窗 -->
+  <div id="backupModal" class="modal">
+    <div class="modal-overlay" onclick="closeBackupManager()"></div>
+    <div class="modal-content modal-wide">
+      <h3 class="modal-title">💾 数据备份</h3>
+      <p class="modal-desc">自动备份会在导入、同步等重要操作前自动创建，保留最近10个。手动备份永久保留。</p>
+      
+      <div class="backup-actions">
+        <button class="btn-primary" onclick="createManualBackup()">➕ 立即备份</button>
+        <button class="btn-secondary" onclick="document.getElementById('importBackupFile').click()">📥 导入备份文件</button>
+        <input type="file" id="importBackupFile" accept=".json" style="display:none;" onchange="importBackupFromFile(event)">
+        <button class="btn-danger" onclick="confirmWipeAllData()" style="margin-left: auto;">🧹 一键清除</button>
+      </div>
+      
+      <div class="backup-list" id="backupList">
+        <div style="padding: 40px; text-align: center; color: var(--text-tertiary);">
+          <div style="font-size: 40px; margin-bottom: 12px;">📦</div>
+          <p>还没有备份，点上面「立即备份」创建第一个备份吧</p>
+        </div>
+      </div>
+      
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeBackupManager()">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 导入B站收藏夹弹窗 -->
+  <div id="importModal" class="modal">
+    <div class="modal-overlay" onclick="closeImportModal()"></div>
+    <div class="modal-content modal-wide">
+      <h3 class="modal-title">导入B站收藏夹</h3>
+
+      <!-- 方式选择 -->
+      <div class="import-tabs" id="importTabs">
+        <button class="import-tab active" onclick="switchImportTab('link')">🔗 公开收藏夹链接</button>
+        <button class="import-tab" onclick="switchImportTab('cookie')">📦 全部收藏夹导出</button>
+        <button class="import-tab" onclick="switchImportTab('bookmarklet')">⚡ 书签小工具</button>
+      </div>
+
+      <!-- 方式一：公开链接 -->
+      <div id="importTabLink">
+        <p class="modal-desc">粘贴B站公开收藏夹链接，一键导入所有视频。</p>
+        <div id="linkStep1">
+          <div class="form-group">
+            <label>收藏夹链接</label>
+            <input type="text" id="importUrl" placeholder="比如 https://space.bilibili.com/123456/favlist?fid=789012">
+            <p class="form-hint">💡 需要是公开收藏夹。在B站 → 我的收藏 → 点开某个收藏夹 → 复制浏览器地址栏链接。</p>
+          </div>
+          <div class="modal-actions">
+            <button class="btn-cancel" onclick="closeImportModal()">取消</button>
+            <button class="btn-primary" onclick="parseFavList()">解析收藏夹</button>
+          </div>
+        </div>
+        <div id="linkStep2" style="display:none;">
+          <div class="import-preview">
+            <div class="import-preview-header">
+              <div class="import-preview-title" id="linkFavTitle">收藏夹名称</div>
+              <div class="import-preview-count" id="linkFavCount">0 个视频</div>
+            </div>
+            <div class="import-preview-list" id="linkPreviewList"></div>
+          </div>
+          <div class="form-group" style="margin-top: 16px;">
+            <label>导入到</label>
+            <div class="import-target-options">
+              <label class="import-target-option">
+                <input type="radio" name="linkTarget" value="new" checked onchange="toggleLinkTarget()">
+                <span>新建书架（同名）</span>
+              </label>
+              <label class="import-target-option">
+                <input type="radio" name="linkTarget" value="existing" onchange="toggleLinkTarget()">
+                <span>添加到已有书架</span>
+              </label>
+            </div>
+            <select id="linkTargetShelf" style="display:none; margin-top: 8px;"></select>
+          </div>
+          <div class="modal-actions">
+            <button class="btn-cancel" onclick="closeImportModal()">取消</button>
+            <button class="btn-primary" onclick="doLinkImport()">开始导入</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 方式二：一键导出脚本 -->
+      <div id="importTabCookie" style="display:none;">
+        <p class="modal-desc">在B站页面运行一段脚本，导出你所有的收藏夹和视频，再粘贴到这里导入。数据全程在你浏览器里，不会上传。</p>
+
+        <div class="import-step-list">
+          <div class="import-step">
+            <div class="import-step-num">1</div>
+            <div class="import-step-content">
+              <div class="import-step-title">打开B站并登录</div>
+              <div class="import-step-desc">在浏览器中打开 <a href="https://www.bilibili.com" target="_blank">bilibili.com</a>，确保你已登录</div>
+            </div>
+          </div>
+          <div class="import-step">
+            <div class="import-step-num">2</div>
+            <div class="import-step-content">
+              <div class="import-step-title">打开开发者工具</div>
+              <div class="import-step-desc">按 <kbd>F12</kbd> 或右键 → 检查，切换到「控制台(Console)」标签</div>
+            </div>
+          </div>
+          <div class="import-step">
+            <div class="import-step-num">3</div>
+            <div class="import-step-content">
+              <div class="import-step-title">粘贴脚本并运行</div>
+              <div class="import-step-desc">
+                复制下面的代码，粘贴到控制台按回车
+                <button class="btn-copy-script" onclick="copyExportScript()">📋 复制导出脚本</button>
+              </div>
+            </div>
+          </div>
+          <div class="import-step">
+            <div class="import-step-num">4</div>
+            <div class="import-step-content">
+              <div class="import-step-title">粘贴导出的数据</div>
+              <div class="import-step-desc">脚本会自动复制数据到剪贴板，粘贴到下面的输入框</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>粘贴导出的数据</label>
+          <textarea id="exportDataInput" placeholder="在这里粘贴从B站导出的JSON数据..." rows="4"></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn-cancel" onclick="closeImportModal()">取消</button>
+          <button class="btn-primary" onclick="parseExportData()">解析并导入</button>
+        </div>
+      </div>
+
+      <!-- 方式三：Bookmarklet 书签小工具 -->
+      <div id="importTabBookmarklet" style="display:none;">
+        <p class="modal-desc">把「导入到视架」按钮拖到你的书签栏，在B站页面点击即可一键导入所有收藏夹。<strong>最简单、最推荐的方式！</strong></p>
+
+        <div class="bookmarklet-demo">
+          <a href="javascript:(function(){var%20d=document,s=d.createElement('script');s.src='http://localhost:8080/bookmarklet.js?'+Date.now();d.body.appendChild(s);})();"
+             class="bookmarklet-btn"
+             onclick="return false;"
+             draggable="true">
+            📚 导入到视架
+          </a>
+          <p class="bookmarklet-hint">⬆️ 把这个按钮拖到浏览器书签栏</p>
+        </div>
+
+        <div class="import-step-list">
+          <div class="import-step">
+            <div class="import-step-num">1</div>
+            <div class="import-step-content">
+              <div class="import-step-title">安装书签工具</div>
+              <div class="import-step-desc">把上面的「📚 导入到视架」按钮拖到浏览器的书签栏（按 Ctrl+Shift+B 显示书签栏）</div>
+            </div>
+          </div>
+          <div class="import-step">
+            <div class="import-step-num">2</div>
+            <div class="import-step-content">
+              <div class="import-step-title">打开B站收藏夹</div>
+              <div class="import-step-desc">在浏览器中打开 <a href="https://space.bilibili.com/471851304/favlist" target="_blank">你的收藏夹页面</a>，确保已登录</div>
+            </div>
+          </div>
+          <div class="import-step">
+            <div class="import-step-num">3</div>
+            <div class="import-step-content">
+              <div class="import-step-title">点击书签导入</div>
+              <div class="import-step-desc">点击书签栏里的「导入到视架」，等待提取完成，会自动跳转到视架并导入</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bookmarklet-tips">
+          <p><strong>💡 小提示</strong></p>
+          <ul>
+            <li>书签工具在你自己的浏览器里运行，数据不会上传到任何服务器</li>
+            <li>提取速度取决于收藏夹大小，几千个视频大约需要 3-5 分钟</li>
+            <li>请保持页面打开直到提取完成，不要关闭或刷新</li>
+            <li>多次导入会自动去重，已有的视频不会重复添加</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 通用成功页 -->
+      <div id="importSuccess" style="display:none;">
+        <div class="import-progress">
+          <div class="import-progress-icon">✅</div>
+          <div class="import-progress-text">导入成功！</div>
+          <div class="import-progress-detail" id="importSuccessDetail"></div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-primary" onclick="closeImportModal()">完成</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 同步对比弹窗 -->
+  <div id="syncCheckModal" class="modal">
+    <div class="modal-overlay" onclick="closeSyncCheckModal()"></div>
+    <div class="modal-content modal-wide">
+      <h3 class="modal-title">🔄 同步状态对比</h3>
+      <p class="modal-desc">对比本地数据与B站收藏夹，看看哪些视频新增了、删除了，一目了然。</p>
+
+      <!-- 步骤1：获取B站数据 -->
+      <div id="syncStep1">
+        <div class="sync-method-card">
+          <div class="sync-method-icon">⚡</div>
+          <div class="sync-method-info">
+            <div class="sync-method-title">书签工具一键对比</div>
+            <div class="sync-method-desc">在B站页面点击书签工具，选择「仅对比不导入」，自动生成对比报告</div>
+          </div>
+        </div>
+
+        <div class="sync-divider"><span>或者</span></div>
+
+        <div class="form-group">
+          <label>粘贴从B站导出的数据</label>
+          <textarea id="syncDataInput" placeholder="粘贴从B站导出的JSON数据（可用书签工具或控制台脚本导出）..." rows="4"></textarea>
+          <p class="form-hint">💡 在B站运行导出脚本，把结果粘贴到这里</p>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn-cancel" onclick="closeSyncCheckModal()">取消</button>
+          <button class="btn-primary" onclick="doSyncCompare()">开始对比</button>
+        </div>
+      </div>
+
+      <!-- 步骤2：对比结果 -->
+      <div id="syncStep2" style="display:none;">
+        <!-- 总览统计 -->
+        <div class="sync-overview" id="syncOverview"></div>
+
+        <!-- 书架对比列表 -->
+        <div class="sync-shelf-list" id="syncShelfList"></div>
+
+        <!-- 差异详情 -->
+        <div class="sync-detail" id="syncDetail" style="display:none;">
+          <div class="sync-detail-header">
+            <button class="btn-back" onclick="hideSyncDetail()">← 返回列表</button>
+            <h4 id="syncDetailTitle">差异详情</h4>
+          </div>
+          <div class="sync-detail-tabs">
+            <button class="sync-detail-tab active" onclick="switchSyncDetailTab('added')">
+              🆕 B站新增 <span id="syncAddedCount" class="sync-badge">0</span>
+            </button>
+            <button class="sync-detail-tab" onclick="switchSyncDetailTab('removed')">
+              🗑️ 本地独有 <span id="syncRemovedCount" class="sync-badge">0</span>
+            </button>
+            <button class="sync-detail-tab" onclick="switchSyncDetailTab('same')">
+              ✅ 一致 <span id="syncSameCount" class="sync-badge">0</span>
+            </button>
+          </div>
+          <div class="sync-detail-list" id="syncDetailList"></div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn-cancel" onclick="closeSyncCheckModal()">关闭</button>
+          <button class="btn-primary" onclick="syncFromCompare()">🔄 一键同步（导入新增）</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 书架菜单弹窗 -->
+  <div id="shelfMenuModal" class="modal">
+    <div class="modal-overlay" onclick="closeShelfMenu()"></div>
+    <div class="modal-content modal-small">
+      <h3 class="modal-title">书架设置</h3>
+      <div class="menu-list">
+        <button class="menu-item" onclick="editShelf()">✏️ 编辑书架</button>
+        <button class="menu-item menu-danger" onclick="deleteShelf()">🗑️ 删除书架</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeShelfMenu()">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 标签管理弹窗 -->
+  <div id="tagManagerModal" class="modal">
+    <div class="modal-overlay" onclick="closeTagManager()"></div>
+    <div class="modal-content">
+      <h3 class="modal-title">🏷️ 标签管理</h3>
+      <p class="modal-desc">管理你的所有标签，标签是你的二次分类，完全独立于B站收藏夹</p>
+      
+      <div class="tag-manager-stats" id="tagManagerStats"></div>
+      
+      <div class="form-group">
+        <label>所有标签</label>
+        <div class="tag-manager-list" id="tagManagerList">
+          <div style="padding: 20px; text-align: center; color: var(--text-tertiary);">还没有标签，去视频详情页添加吧</div>
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label>批量添加标签</label>
+        <div class="tag-input-row">
+          <input type="text" id="newTagNameInput" placeholder="输入新标签名称">
+          <button class="btn-primary btn-sm" onclick="createNewTag()">创建标签</button>
+        </div>
+        <p class="form-hint">💡 先创建好标签，之后可以在视频详情页快速添加</p>
+      </div>
+      
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeTagManager()">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 提示 -->
+  <div id="toast" class="toast"></div>
+
+</div>
+
+<script src="db.js?v=2"></script>
+  <script src="data.js?v=2"></script>
+  <script src="app.js?v=15"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# 系统文件
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 临时文件
+*.tmp
+*.log
+node_modules/
+
+# 大数据文件（可选，根据需要决定是否提交）
+# bili_favorites_full.json
+# *.json.backup

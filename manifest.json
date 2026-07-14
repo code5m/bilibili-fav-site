@@ -1,0 +1,27 @@
+{
+  "name": "视架 · 你的私人影书馆",
+  "short_name": "视架",
+  "description": "更好地管理你的B站收藏夹，打造专属的视频书架",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#fafafa",
+  "theme_color": "#4A7CFF",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%234A7CFF'/><text x='96' y='115' font-size='90' text-anchor='middle' fill='white'>📚</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='100' fill='%234A7CFF'/><text x='256' y='310' font-size='240' text-anchor='middle' fill='white'>📚</text></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["productivity", "entertainment", "education"],
+  "lang": "zh-CN",
+  "prefer_related_applications": false
+}
