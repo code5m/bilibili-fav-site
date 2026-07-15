@@ -19,6 +19,7 @@ bili_favorites_full.json
 bili_export_data.json
 shijia-import-data.json
 bili-default-fav.json
+bili_favorites_sync_*.json
 *.backup
 app.js.backup
 
